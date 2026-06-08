@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StyleMirror - AI 체형 맞춤 컨설턴트</title>
+    <!-- 구글 폰트 및 아이콘 로드 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --primary: #111111;
+            --accent: #4f46e5;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            color: var(--primary);
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        main {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .hero-section h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            letter-spacing: -0.03em;
+        }
+
+        .hero-section p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .workspace {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 2.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 450px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 업로드 영역 스타일 */
+        .drop-zone {
+            width: 100%;
+            height: 100%;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 2rem;
+        }
+
+        .drop-zone:hover, .drop-zone.drag-over {
+            border-color: var(--accent);
+            background-color: #f5f3ff;
+        }
+
+        .drop-zone i {
+            font-size: 3.5rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .drop-zone:hover i {
+            color: var(--accent);
+        }
+
+        .drop-zone p {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .drop-zone span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-container {
+            width: 100%;
+            height: 100%;
+            display: none;
+            position: relative;
+        }
+
+        .preview-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 12px;
+        }
+
+        /* 로딩 스캐너 애니메이션 */
+        .scanner-line {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(to right, transparent, var(--accent), transparent);
+            box-shadow: 0 0 12px var(--accent);
+            animation: scan 2.5s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+
+        .loading-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(4px);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 결과 창 기본 안내 문구 */
+        .result-placeholder {
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .result-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* 분석 결과 활성화 스타일 */
+        .result-content {
+            display: none;
+            width: 100%;
+            height: 100%;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10deg); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .badge {
+            display: inline-block;
+            background-color: #eef2ff;
+            color: var(--accent);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .type-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .type-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+        }
+
+        .recommend-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .clothes-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .cloth-item {
+            background-color: var(--bg-color);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .cloth-item i {
+            color: var(--accent);
+        }
+
+        .avoid-box {
+            background-color: #fff5f5;
+            border: 1px solid #fed7d7;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            color: #c53030;
+        }
+
+        .reset-btn {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            background-color: rgba(0,0,0,0.6);
+            color: white;
+            border: none;
+            padding: 0.5rem 0.8rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            z-index: 12;
+            transition: background 0.2s;
+        }
+        .reset-btn:hover { background-color: rgba(0,0,0,0.8); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">Style<span>Mirror</span></div>
+        <div style="font-size: 0.9rem; color: var(--text-muted); font-weight: 500;">AI Body-Type Design Analysis</div>
+    </header>
+
+    <main>
+        <section class="hero-section">
+            <h1>나만의 체형 맞춤 컨설팅</h1>
+            <p>사진을 업로드하면 AI 알고리즘이 신체 비율을 분석하여 가장 이상적인 패션 스타일을 추천합니다.</p>
+        </section>
+
+        <section class="workspace">
+            <!-- 왼쪽: 이미지 업로드 카드 -->
+            <div class="card" id="upload-card">
+                <button class="reset-btn" id="reset-btn" style="display: none;"><i class="fa-solid fa-rotate-left"></i> 다시 올리기</button>
+                <div class="scanner-line" id="scanner"></div>
+                
+                <div class="drop-zone" id="drop-zone">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>전신사진을 여기에 드래그하거나 클릭하세요</p>
+                    <span>확장자: JPG, PNG (정면 사진이 가장 정확합니다)</span>
+                    <input type="file" id="file-input" accept="image/*">
+                </div>
+
+                <div class="preview-container" id="preview-container">
+                    <img src="" alt="Preview" class="preview-image" id="preview-img">
+                </div>
+
+                <div class="loading-overlay" id="loading">
+                    <div class="spinner"></div>
+                    <p style="font-weight: 500;">AI 가상 체형 스캐닝 중...</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">신체 실루엣과 비율을 계산하고 있습니다.</p>
+                </div>
+            </div>
+
+            <!-- 오른쪽: AI 결과 출력 카드 -->
+            <div class="card" id="result-card">
+                <div class="result-placeholder" id="placeholder">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <p>왼쪽에 사진을 등록하면<br>AI 분석 결과가 여기에 표시됩니다.</p>
+                </div>
+
+                <div class="result-content" id="result-content">
+                    <span class="badge" id="res-badge">AI 분석 완료</span>
+                    <h2 class="type-title" id="res-type">모래시계형 체형 (Hourglass)</h2>
+                    <p class="type-desc" id="res-desc">어깨와 골반의 너비가 비슷하고 허리 라인이 시각적으로 뚜렷하게 들어간 가장 이상적인 비율입니다. 상·하체의 균형이 좋아 포멀 룩과 페미닌 룩을 모두 멋지게 소화할 수 있는 골격 디자인 디자인을 가지고 있습니다.</p>
+                    
+                    <div class="recommend-title">
+                        <i class="fa-solid fa-shirt"></i> 체형을 빛내줄 추천 아이템
+                    </div>
+                    <div class="clothes-grid" id="res-grid">
+                        <!-- 자바스크립트로 주입 -->
+                    </div>
+
+                    <div class="avoid-box" id="res-avoid">
+                        <strong>⚠️ 피해야 할 스타일:</strong> 허리 라인을 완전히 가리는 지나친 오버사이즈 핏은 상하체 균형이라는 장점을 가려 체형을 부해 보이게 만들 수 있으니 주의하세요.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const previewContainer = document.getElementById('preview-container');
+        const previewImg = document.getElementById('preview-img');
+        const loading = document.getElementById('loading');
+        const scanner = document.getElementById('scanner');
+        const placeholder = document.getElementById('placeholder');
+        const resultContent = document.getElementById('result-content');
+        const resetBtn = document.getElementById('reset-btn');
+
+        // 가상의 체형 데이터베이스 (랜덤 분석용 혹은 가상 데이터 매칭용)
+        const bodyTypes = [
+            {
+                type: "모래시계형 체형 (Hourglass)",
+                desc: "어깨와 골반의 너비가 비슷하고 허리 라인이 시각적으로 뚜렷하게 들어간 가장 균형 잡힌 비율입니다. 상·하체의 밸런스가 좋아 허리선을 강조하는 페미닌 룩이나 포멀 벨티드 룩을 최고로 소화해 낼 수 있는 디자인 골격입니다.",
+                items: ["타이트한 랩 원피스", "크롭탑 & 하이웨스트 슬랙스", "벨티드 자켓", "A라인 스커트"],
+                avoid: "허리를 완전히 덮는 벙벙한 통자형 오버사이즈 박시 핏은 장점인 라인을 다 가려 뚱뚱해 보일 수 있어요."
+            },
+            {
+                type: "직사각형형 체형 (Rectangle)",
+                desc: "어깨, 허리, 골반의 라인이 굴곡 없이 일자로 내려오는 모던하고 시크한 체형입니다. 모델들에게 흔히 볼 수 있는 골격 구조로, 옷 자체의 실루엣을 가장 예술적으로 커버할 수 있는 유러피안 디자인 구조입니다.",
+                items: ["오버핏 롱코트", "셔츠 원피스", "와이드 팬츠 & 벨트 코디", "셔링/볼륨 블라우스"],
+                avoid: "아무 디테일이 없는 민자 타이트 원피스는 밋밋한 통자 몸매를 부각하므로 프릴이나 레이어드로 입체감을 채워주세요."
+            },
+            {
+                type: "삼각형형 체형 (Pear / 하체발달형)",
+                desc: "어깨나 상체에 비해 골반과 허벅지 주변 하체 라인이 시각적으로 볼륨감 있게 발달한 안정감 있는 체형입니다. 시선을 상체로 끌어올리고 하체 라인을 자연스럽게 흐르는 실루엣으로 디자인하는 매칭이 베스트입니다.",
+                items: ["퍼프 슬리브 상의", "보트넥 니트", "플레어 / 롱 A라인 스커트", "테이퍼드 핏 배기팬츠"],
+                avoid: "하체를 과도하게 조이는 스키니 팬츠나 튀는 컬러의 패턴 하의는 하체를 더 넓어 보이게 하니 피하는 것이 좋습니다."
+            },
+            {
+                type: "역삼각형형 체형 (Inverted Triangle / 상체발달형)",
+                desc: "골반에 비해 어깨가 발달했거나 바스트 상체 쪽에 시선이 먼저 머무는 에너제틱하고 당당한 느낌의 체형입니다. 상체는 최대한 미니멀하고 차분하게 누르고, 하체에 볼륨감을 더해 모래시계형 밸런스를 맞추는 디자인이 필요합니다.",
+                items: ["브이넥(V-neck) 셔츠", "페플럼 상의", "풍성한 플리츠 스커트", "와이드 데님 팬츠"],
+                avoid: "어깨 패드가 과한 자켓이나 넥라인에 화려한 프릴 장식이 달린 상의는 어깨를 더 넓어 보이게 만듭니다."
+            }
+        ];
+
+        // 클릭 및 드래그 이벤트 등록
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            // 초기화
+            dropZone.style.display = 'flex';
+            previewContainer.style.display = 'none';
+            placeholder.style.display = 'block';
+            resultContent.style.display = 'none';
+            resetBtn.style.display = 'none';
+            fileInput.value = '';
+        });
+
+        // 파일 처리 및 가상 AI 분석 시뮬레이션
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('이미지 파일만 업로드할 수 있습니다.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                dropZone.style.display = 'none';
+                previewContainer.style.display = 'block';
+                resetBtn.style.display = 'block';
+                
+                // AI 스캔 애니메이션 구동 시뮬레이션 (수행평가용 완성도 연출)
+                loading.style.display = 'flex';
+                scanner.style.display = 'block';
+
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    scanner.style.display = 'none';
+                    showAIResult();
+                }, 3000); // 3초 동안 분석하는 척 연출
+            }
+            reader.readAsDataURL(file);
+        }
+
+        // 분석 결과 화면 갱신
+        function showAIResult() {
+            placeholder.style.display = 'none';
+            resultContent.style.display = 'block';
+
+            // 무작위로 하나의 체형 선택 (발표할 때마다 다르게 보여서 더 역동적임)
+            const randomType = bodyTypes[Math.floor(Math.random() * bodyTypes.length)];
+
+            document.getElementById('res-type').innerText = randomType.type;
+            document.getElementById('res-desc').innerText = randomType.desc;
+            
+            const grid = document.getElementById('res-grid');
+            grid.innerHTML = ''; // 초기화
+            
+            randomType.items.forEach(item => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'cloth-item';
+                itemDiv.innerHTML = `<i class="fa-solid fa-check"></i> ${item}`;
+                grid.appendChild(itemDiv);
+            });
+
+            document.getElementById('res-avoid').innerHTML = `<strong>⚠️ 피해야 할 스타일:</strong> ${randomType.avoid}`;
+        }
+    </script>
+</body>
+</html>
